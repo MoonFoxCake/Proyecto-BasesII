@@ -68,7 +68,37 @@ BEGIN
 END;
 $$;
 
+CREATE OR REPLACE PROCEDURE ValidateUser(
+    IN input_username VARCHAR,
+    IN input_password VARCHAR,
+    OUT is_valid BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- Initialize the result to false
+    is_valid := FALSE;
+
+    -- Check if there is a matching user
+    IF EXISTS (
+        SELECT 1
+        FROM Users
+        WHERE Name = input_username AND Password = input_password
+    ) THEN
+        is_valid := TRUE;
+    END IF;
+END;
+$$;
+
+
 
 Call AddRole('Usuario');
 
 Call AddRole('Admin');
+
+Call AddUser('Test', 'Test@mail.es', 'Test');
+
+
+
+
+CALL ValidateUser('Test', 'Test', @result);

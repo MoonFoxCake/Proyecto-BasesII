@@ -21,3 +21,15 @@ class Database:
         )
         self.connection.commit()
         cursor.close()
+        
+    def validate_user(self, username: str, password: str) -> bool:
+        cursor = self.connection.cursor()
+        try:
+            cursor.execute("CALL ValidateUser(%s::VARCHAR, %s::VARCHAR)", (username, password))
+        except Exception as e:
+            self.connection.rollback()  # Roll back the transaction
+            print(f"Error occurred: {e}")
+            raise  # Re-raise the exception if needed
+        user_exists = cursor.fetchone()[0]  # Fetch the OUT parameter result
+        cursor.close()
+        return user_exists

@@ -1,21 +1,32 @@
 import uvicorn
-from fastapi import FastAPI
+from fastapi import FastAPI, Request, Form, HTTPException
 from pydantic import BaseModel
+from typing import Annotated
 
 from models.task import Task
 
+
+
+from db import Database  # Import your Database class
+
 app = FastAPI()
+
+db = Database()  # Initialize the database connection
 
 
 @app.get("/")
-async def get_version():
-    return {"version": "0.1.0"}
+def root():
+    return{
+        "message": "Hi"
+    }
 
 
-@app.post("/task")
-async def create_task(task: Task):
-    print(task)
-    return task
+@app.post("/login")
+def login(username: Annotated[str, Form()], password: Annotated[str, Form()]):
+    if db.validate_user(username, password):
+        return {"message": "Login successful"}
+    else:
+        raise HTTPException(status_code=401, detail="Not Registered or wrong data")
 
 
 if __name__ == "__main__":

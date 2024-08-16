@@ -1,28 +1,16 @@
 import uvicorn
 from fastapi import FastAPI
-from pydantic import BaseModel
 from db import Database
 
-from models.task import Task
-from models.UserRegister import NewUser
 from models.NewPost import NewPost
-from models.DelUser import DelUser
-from models.EditUser import EditUser
+from models.user import NewUser, DelUser, EditUser
 
 app = FastAPI()
-
 db = Database()
-
 
 @app.get("/")
 async def get_version():
-    return {"version": "0.1.0"}
-
-
-@app.post("/task")
-async def create_task(task: Task):
-    db.create_task(task)
-    return {"message": "Task created successfully"}
+    return {"message": "Connection acknowledge"}
 
 @app.post("/register")
 async def register_user(user: NewUser):
@@ -44,7 +32,6 @@ async def edituser(EditUser: EditUser):
         db.edituser(EditUser)
         return {"message": "Information edited successfully"}
     
-
 
 if __name__ == "__main__":
     uvicorn.run(app, port=8000, host="0.0.0.0")

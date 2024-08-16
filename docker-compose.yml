@@ -34,7 +34,7 @@ services:
   pgadmin:
     image: dpage/pgadmin4
     environment:
-      PGADMIN_DEFAULT_EMAIL: kobando@itcr.ac.cr
+      PGADMIN_DEFAULT_EMAIL: admin@db.com
       PGADMIN_DEFAULT_PASSWORD: test
     ports:
       - 5050:80

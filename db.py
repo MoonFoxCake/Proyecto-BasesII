@@ -1,6 +1,10 @@
 import os
 import psycopg2
 
+# TODO: Excepciones para elementos duplicados
+# ! Error cuando una transaccion anterior fallo y se intenta ejecutar otra:
+# ! psycopg2.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+
 class Database:
     def __init__(self):
         self.connection = psycopg2.connect(
@@ -14,8 +18,26 @@ class Database:
     def register_user(self, user):
         cursor = self.connection.cursor()
         cursor.execute(
-            "INSERT INTO Users (Name, Mail, Password, Role) VALUES (%s, %s, %s, %s)",
+            "CALL AddUser(%s, %s, %s, %s)",
             (user.name, user.mail, user.password, user.role),
+        )
+        self.connection.commit()
+        cursor.close()
+
+    def delete_user(self, user):
+        cursor = self.connection.cursor()
+        cursor.execute(
+            "CALL DeleteUser(%s)",
+            (user.UserID)  
+        )
+        self.connection.commit()
+        cursor.close()
+
+    def edit_user(self, user):
+        cursor = self.connection.cursor()
+        cursor.execute(
+            "CALL EditUser(%s, %s, %s, %s, %s)",
+            (user.UserID, user.name, user.mail, user.password, user.role)
         )
         self.connection.commit()
         cursor.close()
@@ -28,25 +50,3 @@ class Database:
         )
         self.connection.commit()
         cursor.close()
-
-    def deleteUser(self, user):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL DeleteUser(%s)",
-            (user.UserID,)  
-        )
-        self.connection.commit()
-        cursor.close()
-
-    def edituser(self, user):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL EditUser(%s, %s, %s, %s, %s)",
-            (user.UserID, user.name, user.mail, user.password, user.role)
-        )
-        self.connection.commit()
-        cursor.close()
-
-
-
-

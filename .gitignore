@@ -1,1 +1,3 @@
 .dockerignore
+testUnit.py
+__pycache__/*

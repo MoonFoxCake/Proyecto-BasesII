@@ -16,20 +16,44 @@ class Database:
     def create_task(self, task):
         cursor = self.connection.cursor()
         cursor.execute(
-            "INSERT INTO tasks (title, description) VALUES (%s, %s)",
-            (task.title, task.description),
+        "INSERT INTO public.tasks (name, description) VALUES (%s, %s)",
+        (task.name, task.description),
         )
         self.connection.commit()
         cursor.close()
-        
-    def validate_user(self, username: str, password: str) -> bool:
+    def register_user(self, user):
         cursor = self.connection.cursor()
-        try:
-            cursor.execute("CALL ValidateUser(%s::VARCHAR, %s::VARCHAR)", (username, password))
-        except Exception as e:
-            self.connection.rollback()  # Roll back the transaction
-            print(f"Error occurred: {e}")
-            raise  # Re-raise the exception if needed
-        user_exists = cursor.fetchone()[0]  # Fetch the OUT parameter result
+        cursor.execute(
+            "INSERT INTO Users (Name, Mail, Password, Role) VALUES (%s, %s, %s, %s)",
+            (user.name, user.mail, user.password, user.role),
+        )
+        self.connection.commit()
         cursor.close()
-        return user_exists
+    def create_post(self, post):
+        cursor = self.connection.cursor()
+        cursor.execute(
+            "CALL CreatePost(%s, %s, %s, %s, %s)",
+            (post.AuthorID, post.Texto, post.MediaType, post.MediaURL, post.Caption)
+        )
+        self.connection.commit()
+        cursor.close()
+    def deleteUser(self, user):
+        cursor = self.connection.cursor()
+        cursor.execute(
+            "CALL DeleteUser(%s)",
+            (user.UserID,)  
+        )
+        self.connection.commit()
+        cursor.close()
+    def edituser(self, user):
+        cursor = self.connection.cursor()
+        cursor.execute(
+            "CALL EditUser(%s, %s, %s, %s, %s)",
+            (user.UserID, user.name, user.mail, user.password, user.role)
+        )
+        self.connection.commit()
+        cursor.close()
+
+
+
+

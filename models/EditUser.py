@@ -1,0 +1,9 @@
+from pydantic import BaseModel
+from typing import Optional
+
+class EditUser(BaseModel):
+    UserID: int
+    name: Optional[str] = None
+    mail: Optional[str] = None
+    password: Optional[str] = None
+    role: Optional[int] = None

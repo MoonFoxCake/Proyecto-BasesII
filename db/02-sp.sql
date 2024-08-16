@@ -24,26 +24,34 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE EditUser(UserID INT, Name VARCHAR, Mail VARCHAR, Password VARCHAR, Role INT)
+CREATE OR REPLACE PROCEDURE EditUser(
+    p_UserID INT,
+    p_Name VARCHAR,
+    p_Mail VARCHAR,
+    p_Password VARCHAR,
+    p_Role INT
+)
 LANGUAGE plpgsql
 AS $$
 BEGIN
     UPDATE Users
-    SET Name = COALESCE(Name, Users.Name),
-        Mail = COALESCE(Mail, Users.Mail),
-        Password = COALESCE(Password, Users.Password),
-        Role = COALESCE(Role, Users.Role)
-    WHERE UserID = UserID;
+    SET Name = COALESCE(p_Name, Users.Name),
+        Mail = COALESCE(p_Mail, Users.Mail),
+        Password = COALESCE(p_Password, Users.Password),
+        Role = COALESCE(p_Role, Users.Role)
+    WHERE UserID = p_UserID;
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE DeleteUser(UserID INT)
+
+CREATE OR REPLACE PROCEDURE DeleteUser(p_UserID INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    DELETE FROM Users WHERE UserID = UserID;
+    DELETE FROM Users WHERE UserID = p_UserID;
 END;
 $$;
+
 
 CREATE OR REPLACE PROCEDURE CreatePost(AuthorID INT, Texto TEXT, MediaType VARCHAR, MediaURL VARCHAR, Caption VARCHAR DEFAULT NULL)
 LANGUAGE plpgsql
@@ -68,37 +76,49 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE ValidateUser(
-    IN input_username VARCHAR,
-    IN input_password VARCHAR,
-    OUT is_valid BOOLEAN
-)
-LANGUAGE plpgsql
-AS $$
-BEGIN
+--CREATE OR REPLACE PROCEDURE ValidateUser(
+--    IN input_username VARCHAR,
+--    IN input_password VARCHAR,
+--    OUT is_valid BOOLEAN
+--)
+--LANGUAGE plpgsql
+--AS $$
+--BEGIN
     -- Initialize the result to false
-    is_valid := FALSE;
+--    is_valid := FALSE;
 
     -- Check if there is a matching user
-    IF EXISTS (
-        SELECT 1
-        FROM Users
-        WHERE Name = input_username AND Password = input_password
-    ) THEN
-        is_valid := TRUE;
-    END IF;
-END;
-$$;
+--    IF EXISTS (
+--        SELECT 1
+--        FROM Users
+--        WHERE Name = input_username AND Password = input_password
+--    ) THEN
+--       is_valid := TRUE;
+--    END IF;
+--END;
+--$$;
 
+--test un insert de usuario
+
+--http://localhost:8000/register
+
+--en postman, opcion body, y luego raw
+
+--{
+--    "name": "Task 1",
+--    "mail": "Do something",
+--    "password": "your_password_here",
+--    "role": 1
+--}
 
 
 Call AddRole('Usuario');
 
 Call AddRole('Admin');
 
-Call AddUser('Test', 'Test@mail.es', 'Test');
 
 
 
 
-CALL ValidateUser('Test', 'Test', @result);
+
+--CALL ValidateUser('Test', 'Test', @result);

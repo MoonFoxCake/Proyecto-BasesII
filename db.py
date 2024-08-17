@@ -41,6 +41,7 @@ class Database:
             cursor.execute("CALL DeleteUser(%s)", (user.mail,))
             self.connection.commit()
             cursor.close()
+            return ResultCode.SUCCESS
         except psycopg2.errors.InFailedSqlTransaction:
             self.connection.rollback()
             return ResultCode.FAILED_TRANSACTION
@@ -54,6 +55,7 @@ class Database:
             )
             self.connection.commit()
             cursor.close()
+            return ResultCode.SUCCESS
         except psycopg2.errors.InFailedSqlTransaction:
             self.connection.rollback()
             return ResultCode.FAILED_TRANSACTION
@@ -73,6 +75,7 @@ class Database:
             )
             self.connection.commit()
             cursor.close()
+            return ResultCode.SUCCESS
         except psycopg2.errors.InFailedSqlTransaction:
             self.connection.rollback()
             return ResultCode.FAILED_TRANSACTION

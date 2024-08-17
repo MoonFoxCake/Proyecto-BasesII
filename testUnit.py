@@ -37,7 +37,7 @@ def test_answers():
         errorInsert.status_code == 409
         and errorInsert.json()["message"] == "This element already exists on the database."
     )
-    # ? testRemove no retorna un json, 'NoneType' object is not subscriptable
     assert (
         testRemove.status_code == 200
+        and testRemove.json()["message"] == "User deleted successfully"
     )

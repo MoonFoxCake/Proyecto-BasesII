@@ -43,15 +43,13 @@ BEGIN
 END;
 $$;
 
-
-CREATE OR REPLACE PROCEDURE DeleteUser(p_UserID INT)
+CREATE OR REPLACE PROCEDURE DeleteUser(@inUserMail INT)
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    DELETE FROM Users WHERE UserID = p_UserID;
+    DELETE FROM Users WHERE mail = @inUserMail;
 END;
 $$;
-
 
 CREATE OR REPLACE PROCEDURE CreatePost(AuthorID INT, Texto TEXT, MediaType VARCHAR, MediaURL VARCHAR, Caption VARCHAR DEFAULT NULL)
 LANGUAGE plpgsql

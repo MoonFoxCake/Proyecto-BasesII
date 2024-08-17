@@ -43,11 +43,11 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE DeleteUser(@inUserMail INT)
+CREATE OR REPLACE PROCEDURE DeleteUser(inUserMail VARCHAR)
 LANGUAGE plpgsql
 AS $$
 BEGIN
-    DELETE FROM Users WHERE mail = @inUserMail;
+    DELETE FROM Users WHERE mail = inUserMail;
 END;
 $$;
 

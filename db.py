@@ -38,7 +38,7 @@ class Database:
     def delete_user(self, user):
         try:
             cursor = self.connection.cursor()
-            cursor.execute("CALL DeleteUser(%s)", (user.UserID))
+            cursor.execute("CALL DeleteUser(%s)", (user.mail,))
             self.connection.commit()
             cursor.close()
         except psycopg2.errors.InFailedSqlTransaction:

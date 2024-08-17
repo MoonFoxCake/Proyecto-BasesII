@@ -8,7 +8,7 @@ class NewUser(BaseModel):
     role: int
 
 class DelUser(BaseModel):
-    UserID: int
+    mail: str
 
 class EditUser(BaseModel):
     UserID: int

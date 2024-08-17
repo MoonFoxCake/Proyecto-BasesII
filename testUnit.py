@@ -10,15 +10,34 @@ import requests
 
 connAck = requests.get("http://localhost:8000")
 errorAck = requests.post("http://localhost:8000")
-testInsert = requests.post("http://localhost:8000/register", json=
-                           {
-                               "name": "1",
-                               "mail": "test@mail.com",
-                               "password": "password",
-                               "role": 1
-                           })
+testInsert = requests.post(
+    "http://localhost:8000/registerUser",
+    json={"name": "1", "mail": "test@mail.com", "password": "password", "role": 1},
+)
+errorInsert = requests.post(
+    "http://localhost:8000/registerUser",
+    json={"name": "1", "mail": "test@mail.com", "password": "password", "role": 1},
+)
+testRemove = requests.post(
+    "http://localhost:8000/removeUser",
+    json={"UserID": 2}
+)
 
 def test_answers():
-    assert connAck.status_code == 200 and connAck.json()["message"] == "Connection acknowledge"
+    assert (
+        connAck.status_code == 200
+        and connAck.json()["message"] == "Connection acknowledge"
+    )
     assert errorAck.status_code == 405
-    assert testInsert.status_code == 200 and testInsert.json()["message"] == "User registered successfully"
+    assert (
+        testInsert.status_code == 200
+        and testInsert.json()["message"] == "User created successfully"
+    )
+    assert (
+        errorInsert.status_code == 409
+        and errorInsert.json()["message"] == "This element already exists on the database."
+    )
+    assert (
+        testRemove.status_code == 200
+        and testRemove.json()["message"] == "User deleted successfully"
+    )

@@ -1,9 +1,12 @@
 import os
 import psycopg2
+from enum import Enum
 
-# TODO: Excepciones para elementos duplicados
-# ! Error cuando una transaccion anterior fallo y se intenta ejecutar otra:
-# ! psycopg2.errors.InFailedSqlTransaction: current transaction is aborted, commands ignored until end of transaction block
+class ResultCode(Enum):
+    SUCCESS = 0
+    FAILED_TRANSACTION = 1
+    REPEATED_ELEMENT = 2
+
 
 class Database:
     def __init__(self):
@@ -16,37 +19,60 @@ class Database:
         )
 
     def register_user(self, user):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL AddUser(%s, %s, %s, %s)",
-            (user.name, user.mail, user.password, user.role),
-        )
-        self.connection.commit()
-        cursor.close()
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute(
+                "CALL AddUser(%s, %s, %s, %s)",
+                (user.name, user.mail, user.password, user.role),
+            )
+            self.connection.commit()
+            cursor.close()
+            return ResultCode.SUCCESS
+        except psycopg2.errors.InFailedSqlTransaction:
+            self.connection.rollback()
+            return ResultCode.FAILED_TRANSACTION
+        except psycopg2.errors.UniqueViolation:
+            self.connection.rollback()
+            return ResultCode.REPEATED_ELEMENT
 
     def delete_user(self, user):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL DeleteUser(%s)",
-            (user.UserID)  
-        )
-        self.connection.commit()
-        cursor.close()
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("CALL DeleteUser(%s)", (user.UserID))
+            self.connection.commit()
+            cursor.close()
+        except psycopg2.errors.InFailedSqlTransaction:
+            self.connection.rollback()
+            return ResultCode.FAILED_TRANSACTION
 
     def edit_user(self, user):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL EditUser(%s, %s, %s, %s, %s)",
-            (user.UserID, user.name, user.mail, user.password, user.role)
-        )
-        self.connection.commit()
-        cursor.close()
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute(
+                "CALL EditUser(%s, %s, %s, %s, %s)",
+                (user.UserID, user.name, user.mail, user.password, user.role),
+            )
+            self.connection.commit()
+            cursor.close()
+        except psycopg2.errors.InFailedSqlTransaction:
+            self.connection.rollback()
+            return ResultCode.FAILED_TRANSACTION
 
     def create_post(self, post):
-        cursor = self.connection.cursor()
-        cursor.execute(
-            "CALL CreatePost(%s, %s, %s, %s, %s)",
-            (post.AuthorID, post.Texto, post.MediaType, post.MediaURL, post.Caption)
-        )
-        self.connection.commit()
-        cursor.close()
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute(
+                "CALL CreatePost(%s, %s, %s, %s, %s)",
+                (
+                    post.AuthorID,
+                    post.Texto,
+                    post.MediaType,
+                    post.MediaURL,
+                    post.Caption,
+                ),
+            )
+            self.connection.commit()
+            cursor.close()
+        except psycopg2.errors.InFailedSqlTransaction:
+            self.connection.rollback()
+            return ResultCode.FAILED_TRANSACTION

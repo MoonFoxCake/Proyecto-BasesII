@@ -1,23 +1,63 @@
-from fastapi import FastAPI, status, Response
+from fastapi import FastAPI, status, Response, Depends  # Añadido 'Depends' para manejar dependencias en FastAPI
 from db import Database, ResultCode
 from models.NewPost import NewPost
-from models.user import NewUser, DelUser, EditUser
-from typing import Optional
+from models.user import NewUser, DelUser, EditUser, UserAuth  # Añadido 'UserAuth' para manejar el login
 from typing import Optional
 import uvicorn
-
+from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm  # Añadido para manejar el esquema de autenticación OAuth2
+from jose import JWTError, jwt  # Añadido para manejar la creación y verificación de tokens JWT
+from datetime import datetime, timedelta, timezone # Añadido para manejar la expiración de los tokens
+from passlib.context import CryptContext  # Corrected import statement
 
 app = FastAPI()
 db = Database()
 
+# Configuraciones para JWT
+SECRET_KEY = "your_secret_key"  # Clave secreta para firmar el JWT, debería estar en una variable de entorno
+ALGORITHM = "HS256"  # Algoritmo utilizado para firmar el JWT
+ACCESS_TOKEN_EXPIRE_MINUTES = 30  # Tiempo de expiración del token en minutos
+
+# Contexto para el manejo de contraseñas (hashing)
+pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+# Dependencia para OAuth2
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl="token")
+
+def verify_password(plain_password, hashed_password):
+    return pwd_context.verify(plain_password, hashed_password)  # Verifica si la contraseña plana coincide con la hash
+
+def get_password_hash(password):
+    return pwd_context.hash(password)  # Genera el hash de una contraseña
+
+def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
+    to_encode = data.copy()
+    if expires_delta:
+        expire = datetime.now(timezone.utc) + expires_delta  # Usa timezone-aware datetime
+    else:
+        expire = datetime.now(timezone.utc) + timedelta(minutes=15)  # Usa timezone-aware datetime
+    to_encode.update({"exp": expire})
+    encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
+    return encoded_jwt  # Crea un token JWT con los datos de usuario y la expiración
 
 @app.get("/")
 async def get_version():
     return {"message": "Connection acknowledge"}
 
+# Nuevo endpoint para autenticación de usuarios (login)
+@app.post("/token")
+async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
+    user = db.authenticate_user(form_data.username, form_data.password)  # Autentica al usuario con el método de la base de datos
+    if not user:
+        return {"error": "Invalid credentials"}  # Retorna un error si las credenciales son inválidas
+    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+    access_token = create_access_token(
+        data={"sub": user.mail}, expires_delta=access_token_expires
+    )
+    return {"access_token": access_token, "token_type": "bearer"}  # Retorna el token de acceso
 
 @app.post("/registerUser")
 async def register_user(user: NewUser, response: Response):
+    user.password = get_password_hash(user.password)  # Hashea la contraseña antes de almacenarla
     request = db.register_user(user)
     match request:
         case ResultCode.SUCCESS:
@@ -29,7 +69,6 @@ async def register_user(user: NewUser, response: Response):
             response.status_code = status.HTTP_409_CONFLICT
             return {"message": "This element already exists on the database."}
 
-
 @app.post("/removeUser")
 async def deleteUser(DelUser: DelUser, response: Response):
     request = db.delete_user(DelUser)
@@ -39,7 +78,6 @@ async def deleteUser(DelUser: DelUser, response: Response):
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
             return {"message": "An internal error ocurred"}
-
 
 @app.post("/editUser")
 async def edituser(EditUser: EditUser, response: Response):
@@ -51,7 +89,6 @@ async def edituser(EditUser: EditUser, response: Response):
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
             return {"message": "An internal error ocurred"}
 
-
 @app.post("/createPost")
 async def create_post(post: NewPost, response: Response):
     request = db.create_post(post)
@@ -61,7 +98,6 @@ async def create_post(post: NewPost, response: Response):
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
             return {"message": "An internal error ocurred"}
-
 
 if __name__ == "__main__":
     uvicorn.run(app, port=8000, host="0.0.0.0")

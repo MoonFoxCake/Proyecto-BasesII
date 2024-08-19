@@ -1,12 +1,14 @@
 import os
 import psycopg2
 from enum import Enum
+from passlib.context import CryptContext  # Importa para manejar el hashing de contraseñas
 
 class ResultCode(Enum):
     SUCCESS = 0
     FAILED_TRANSACTION = 1
     REPEATED_ELEMENT = 2
-
+    USER_NOT_FOUND = 3  # Añadido para el caso en que el usuario no sea encontrado
+    INVALID_PASSWORD = 4  # Añadido para el caso en que la contraseña sea inválida
 
 class Database:
     def __init__(self):
@@ -17,6 +19,7 @@ class Database:
             user=os.environ.get("DB_USER"),
             password=os.environ.get("DB_PASSWORD"),
         )
+        self.pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")  # Contexto para manejar el hashing
 
     def register_user(self, user):
         try:
@@ -78,4 +81,23 @@ class Database:
             return ResultCode.SUCCESS
         except psycopg2.errors.InFailedSqlTransaction:
             self.connection.rollback()
+            return ResultCode.FAILED_TRANSACTION
+
+    def authenticate_user(self, username: str, password: str):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("SELECT password FROM users WHERE mail = %s", (username,))
+            result = cursor.fetchone()
+            cursor.close()
+            
+            if result is None:
+                return ResultCode.USER_NOT_FOUND  # Usuario no encontrado
+            
+            hashed_password = result[0]
+            if not self.pwd_context.verify(password, hashed_password):
+                return ResultCode.INVALID_PASSWORD  # Contraseña inválida
+
+            return ResultCode.SUCCESS  # Autenticación exitosa
+
+        except psycopg2.errors.InFailedSqlTransaction:
             return ResultCode.FAILED_TRANSACTION

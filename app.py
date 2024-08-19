@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status, Response, Depends  # Añadido 'Depends' para manejar dependencias en FastAPI
+from fastapi import FastAPI, status, Response, Depends, HTTPException  # Añadido 'Depends' y 'HTTPException' para manejar dependencias y errores
 from db import Database, ResultCode
 from models.NewPost import NewPost
 from models.user import NewUser, DelUser, EditUser, UserAuth  # Añadido 'UserAuth' para manejar el login
@@ -6,8 +6,8 @@ from typing import Optional
 import uvicorn
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm  # Añadido para manejar el esquema de autenticación OAuth2
 from jose import JWTError, jwt  # Añadido para manejar la creación y verificación de tokens JWT
-from datetime import datetime, timedelta, timezone # Añadido para manejar la expiración de los tokens
-from passlib.context import CryptContext  # Corrected import statement
+from datetime import datetime, timedelta, timezone  # Añadido para manejar la expiración de los tokens
+from passlib.context import CryptContext  # Añadido para manejar el hashing de contraseñas
 
 app = FastAPI()
 db = Database()
@@ -39,19 +39,39 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt  # Crea un token JWT con los datos de usuario y la expiración
 
+def get_current_user(token: str = Depends(oauth2_scheme)): # Dependencia para obtener el usuario actual
+    credentials_exception = HTTPException( 
+        status_code=status.HTTP_401_UNAUTHORIZED, 
+        detail="Could not validate credentials", 
+        headers={"WWW-Authenticate": "Bearer"},
+    )
+    try:
+        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username: str = payload.get("sub")
+        if username is None:
+            raise credentials_exception
+        token_data = UserAuth(username=username, password="")  # Opcional: consulta a la base de datos para obtener más detalles del usuario
+    except JWTError:
+        raise credentials_exception
+    return token_data
+
 @app.get("/")
 async def get_version():
     return {"message": "Connection acknowledge"}
 
-# Nuevo endpoint para autenticación de usuarios (login)
+# Endpoint para autenticación de usuarios (login)
 @app.post("/token")
 async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
     user = db.authenticate_user(form_data.username, form_data.password)  # Autentica al usuario con el método de la base de datos
     if not user:
-        return {"error": "Invalid credentials"}  # Retorna un error si las credenciales son inválidas
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Invalid credentials",
+            headers={"WWW-Authenticate": "Bearer"},
+        )  # Retorna un error si las credenciales son inválidas
     access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     access_token = create_access_token(
-        data={"sub": user.mail}, expires_delta=access_token_expires
+        data={"sub": form_data.username}, expires_delta=access_token_expires
     )
     return {"access_token": access_token, "token_type": "bearer"}  # Retorna el token de acceso
 
@@ -64,30 +84,30 @@ async def register_user(user: NewUser, response: Response):
             return {"message": "User created successfully"}
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error ocurred"}
+            return {"message": "An internal error occurred"}
         case ResultCode.REPEATED_ELEMENT:
             response.status_code = status.HTTP_409_CONFLICT
             return {"message": "This element already exists on the database."}
 
 @app.post("/removeUser")
-async def deleteUser(DelUser: DelUser, response: Response):
+async def delete_user(DelUser: DelUser, response: Response):
     request = db.delete_user(DelUser)
     match request:
         case ResultCode.SUCCESS:
             return {"message": "User deleted successfully"}
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error ocurred"}
+            return {"message": "An internal error occurred"}
 
 @app.post("/editUser")
-async def edituser(EditUser: EditUser, response: Response):
+async def edit_user(EditUser: EditUser, response: Response):
     request = db.edit_user(EditUser)
     match request:
         case ResultCode.SUCCESS:
             return {"message": "Information edited successfully"}
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error ocurred"}
+            return {"message": "An internal error occurred"}
 
 @app.post("/createPost")
 async def create_post(post: NewPost, response: Response):
@@ -97,7 +117,7 @@ async def create_post(post: NewPost, response: Response):
             return {"message": "Post created successfully"}
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error ocurred"}
+            return {"message": "An internal error occurred"}
 
 if __name__ == "__main__":
     uvicorn.run(app, port=8000, host="0.0.0.0")

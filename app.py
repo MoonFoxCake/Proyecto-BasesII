@@ -61,19 +61,25 @@ async def get_version():
 
 # Endpoint para autenticación de usuarios (login)
 @app.post("/token")
-async def login_for_access_token(form_data: OAuth2PasswordRequestForm = Depends()):
-    user = db.authenticate_user(form_data.username, form_data.password)  # Autentica al usuario con el método de la base de datos
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid credentials",
-            headers={"WWW-Authenticate": "Bearer"},
-        )  # Retorna un error si las credenciales son inválidas
-    access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    access_token = create_access_token(
-        data={"sub": form_data.username}, expires_delta=access_token_expires
-    )
-    return {"access_token": access_token, "token_type": "bearer"}  # Retorna el token de acceso
+async def login_for_access_token(response: Response, form_data: OAuth2PasswordRequestForm = Depends()):
+    request = db.authenticate_user(form_data.username, form_data.password)
+    match request:
+        case ResultCode.USER_NOT_FOUND:
+            response.status_code=status.HTTP_404_NOT_FOUND
+            return {"message": "User given was not found"}
+        case ResultCode.INVALID_PASSWORD:
+            response.status_code=status.HTTP_401_UNAUTHORIZED
+            response.headers={"WWW-Authenticate": "Bearer"}
+            return {"message": "Invalid credentials"}
+        case ResultCode.SUCCESS:
+            access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+            access_token = create_access_token(
+                data={"sub": form_data.username}, expires_delta=access_token_expires
+            )
+            return {"access_token": access_token, "token_type": "bearer"} 
+        case ResultCode.FAILED_TRANSACTION:
+            response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+            return {"message": "An internal error occurred"}
 
 @app.post("/registerUser")
 async def register_user(user: NewUser, response: Response):

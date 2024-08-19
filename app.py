@@ -2,7 +2,10 @@ from fastapi import FastAPI, status, Response
 from db import Database, ResultCode
 from models.NewPost import NewPost
 from models.user import NewUser, DelUser, EditUser
+from typing import Optional
+from typing import Optional
 import uvicorn
+
 
 app = FastAPI()
 db = Database()

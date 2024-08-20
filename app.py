@@ -42,7 +42,7 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
 
 def decode_token(token: str):
     decoded_token = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-    username = decoded_token.get("sub")
+    username = decoded_token.get("user")
     role = decoded_token.get("role")
     expiration = decoded_token.get("exp")
     return {"username": username, 

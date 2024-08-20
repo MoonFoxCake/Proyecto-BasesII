@@ -11,16 +11,17 @@ Endpoint para confirmar la conexión con el sistema.
 Endpoint para generar el token JWT para un usuario por un máximo de 30 minutos.
 
 **Request:**
-    form-data
-    | Key | Value |
-    | --- | ----- |
-    | username | #Username# |
-    | password | #Password# |
+En el form-data
+    
+| Key | Value |
+| --- | ----- |
+| username | #Username# |
+| password | #Password# |
 
 **Returns:**
 ```json
     {
-        "access_token": Token JWT,
+        "access_token": "Token JWT",
         "token_type": "bearer"
     }
 ```
@@ -53,7 +54,7 @@ Endpoint para eliminar un usuario de la base de datos. Requiere que el rol del t
     Headers:
         "Authorization: (JWT TOKEN)"
 
-    Body:
+**Body:**
 ```json
 {
     "mail": "Correo del usuario a eliminar"
@@ -76,7 +77,7 @@ Requiere que el rol del token JWT sea 2 (administrador).
     Headers:
         "Authorization: (JWT TOKEN)"
 
-    Body:
+**Body:**
 ```json
 {
     "name": "Nombre del usuario",

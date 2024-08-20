@@ -101,7 +101,12 @@ async def register_user(user: NewUser, response: Response):
 async def delete_user(DelUser: DelUser, response: Response, request: Request):
 
     token = request.headers["Authorization"]
-    info = decode_token(token)
+    info = None
+    try:
+        info = decode_token(token)
+    except Exception:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return {"message": "Invalid token."}
     role = info["role"]
 
     if role != 2:
@@ -120,7 +125,12 @@ async def delete_user(DelUser: DelUser, response: Response, request: Request):
 async def edit_user(EditUser: EditUser, response: Response):
 
     token = request.headers["Authorization"]
-    info = decode_token(token)
+    info = None
+    try:
+        info = decode_token(token)
+    except Exception:
+        response.status_code = status.HTTP_400_BAD_REQUEST
+        return {"message": "Invalid token."}
     role = info["role"]
 
     if role != 2:

@@ -5,7 +5,7 @@ from models.user import NewUser, DelUser, EditUser, UserAuth  # Añadido 'UserAu
 from typing import Optional
 import uvicorn
 from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm  # Añadido para manejar el esquema de autenticación OAuth2
-from jose import JWTError, jwt  # Añadido para manejar la creación y verificación de tokens JWT
+from jose import JWTError, jwt, ExpiredSignatureError  # Añadido para manejar la creación y verificación de tokens JWT
 from datetime import datetime, timedelta, timezone  # Añadido para manejar la expiración de los tokens
 from passlib.context import CryptContext  # Añadido para manejar el hashing de contraseñas
 import os
@@ -41,16 +41,13 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     return encoded_jwt  # Crea un token JWT con los datos de usuario y la expiración
 
 def decode_token(token: str):
-    try:
-        decoded_token = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username = decoded_token.get("sub")
-        role = decoded_token.get("role")
-        expiration = decoded_token.get("exp")
-        return {"username": username, 
-                "role": role,
-                "exp": expiration}
-    except JWTError:
-        raise Exception
+    decoded_token = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+    username = decoded_token.get("sub")
+    role = decoded_token.get("role")
+    expiration = decoded_token.get("exp")
+    return {"username": username, 
+            "role": role,
+            "exp": expiration}
 
 @app.get("/")
 async def get_version():
@@ -104,7 +101,10 @@ async def delete_user(DelUser: DelUser, response: Response, request: Request):
     info = None
     try:
         info = decode_token(token)
-    except Exception:
+    except ExpiredSignatureError:
+        response.status_code = status.HTTP_401_UNAUTHORIZED
+        return {"message": "Token is expired."}
+    except JWTError:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return {"message": "Invalid token."}
     role = info["role"]
@@ -128,7 +128,10 @@ async def edit_user(EditUser: EditUser, response: Response):
     info = None
     try:
         info = decode_token(token)
-    except Exception:
+    except ExpiredSignatureError:
+        response.status_code = status.HTTP_401_UNAUTHORIZED
+        return {"message": "Token is expired."}
+    except JWTError:
         response.status_code = status.HTTP_400_BAD_REQUEST
         return {"message": "Invalid token."}
     role = info["role"]

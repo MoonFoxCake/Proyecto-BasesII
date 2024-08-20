@@ -1,4 +1,4 @@
-from fastapi import FastAPI, status, Response, Depends, HTTPException  # Añadido 'Depends' y 'HTTPException' para manejar dependencias y errores
+from fastapi import FastAPI, status, Response, Depends, HTTPException, Request  # Añadido 'Depends' y 'HTTPException' para manejar dependencias y errores
 from db import Database, ResultCode
 from models.NewPost import NewPost
 from models.user import NewUser, DelUser, EditUser, UserAuth  # Añadido 'UserAuth' para manejar el login
@@ -40,21 +40,17 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None):
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt  # Crea un token JWT con los datos de usuario y la expiración
 
-def get_current_user(token: str = Depends(oauth2_scheme)): # Dependencia para obtener el usuario actual
-    credentials_exception = HTTPException( 
-        status_code=status.HTTP_401_UNAUTHORIZED, 
-        detail="Could not validate credentials", 
-        headers={"WWW-Authenticate": "Bearer"},
-    )
+def decode_token(token: str):
     try:
-        payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
-        username: str = payload.get("sub")
-        if username is None:
-            raise credentials_exception 
-        token_data = UserAuth(username=username, password="")  # Opcional: consulta a la base de datos para obtener más detalles del usuario
+        decoded_token = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
+        username = decoded_token.get("sub")
+        role = decoded_token.get("role")
+        expiration = decoded_token.get("exp")
+        return {"username": username, 
+                "role": role,
+                "exp": expiration}
     except JWTError:
-        raise credentials_exception
-    return token_data
+        raise Exception
 
 @app.get("/")
 async def get_version():
@@ -70,14 +66,19 @@ async def login_for_access_token(response: Response, form_data: OAuth2PasswordRe
             return {"message": "User given was not found"}
         case ResultCode.INVALID_PASSWORD:
             response.status_code=status.HTTP_401_UNAUTHORIZED
-            response.headers={"WWW-Authenticate": "Bearer"}
             return {"message": "Invalid credentials"}
         case ResultCode.SUCCESS:
+
+            user_info = db.get_user_info(form_data.username)
             access_token_expires = timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
             access_token = create_access_token(
-                data={"sub": form_data.username}, expires_delta=access_token_expires
+                data={
+                    "user": form_data.username,
+                    "role": user_info[1]
+                }, expires_delta=access_token_expires
             )
-            return {"access_token": access_token, "token_type": "bearer"} 
+            return {"access_token": access_token, "token_type": "bearer"}
+        
         case ResultCode.FAILED_TRANSACTION:
             response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
             return {"message": "An internal error occurred"}
@@ -97,24 +98,42 @@ async def register_user(user: NewUser, response: Response):
             return {"message": "This element already exists on the database."}
 
 @app.post("/removeUser")
-async def delete_user(DelUser: DelUser, response: Response):
-    request = db.delete_user(DelUser)
-    match request:
-        case ResultCode.SUCCESS:
-            return {"message": "User deleted successfully"}
-        case ResultCode.FAILED_TRANSACTION:
-            response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error occurred"}
+async def delete_user(DelUser: DelUser, response: Response, request: Request):
+
+    token = request.headers["Authorization"]
+    info = decode_token(token)
+    role = info["role"]
+
+    if role != 2:
+        response.status_code = status.HTTP_403_FORBIDDEN
+        return {"message": "Not enough permission"}
+    else:
+        request = db.delete_user(DelUser)
+        match request:
+            case ResultCode.SUCCESS:
+                return {"message": "User deleted successfully"}
+            case ResultCode.FAILED_TRANSACTION:
+                response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+                return {"message": "An internal error occurred"}
 
 @app.post("/editUser")
 async def edit_user(EditUser: EditUser, response: Response):
-    request = db.edit_user(EditUser)
-    match request:
-        case ResultCode.SUCCESS:
-            return {"message": "Information edited successfully"}
-        case ResultCode.FAILED_TRANSACTION:
-            response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
-            return {"message": "An internal error occurred"}
+
+    token = request.headers["Authorization"]
+    info = decode_token(token)
+    role = info["role"]
+
+    if role != 2:
+        response.status_code = status.HTTP_403_FORBIDDEN
+        return {"message": "Not enough permission"}
+    else:
+        request = db.edit_user(EditUser)
+        match request:
+            case ResultCode.SUCCESS:
+                return {"message": "Information edited successfully"}
+            case ResultCode.FAILED_TRANSACTION:
+                response.status_code = status.HTTP_500_INTERNAL_SERVER_ERROR
+                return {"message": "An internal error occurred"}
 
 @app.post("/createPost")
 async def create_post(post: NewPost, response: Response):

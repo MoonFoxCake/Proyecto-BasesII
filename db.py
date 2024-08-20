@@ -101,3 +101,17 @@ class Database:
 
         except psycopg2.errors.InFailedSqlTransaction:
             return ResultCode.FAILED_TRANSACTION
+
+    def get_user_info(self, username: str):
+        try:
+            cursor = self.connection.cursor()
+            cursor.execute("SELECT name, role FROM users WHERE mail = %s", (username,))
+            result = cursor.fetchone()
+            cursor.close()
+
+            if not result:
+                return ResultCode.USER_NOT_FOUND
+            return result
+
+        except psycopg2.errors.InFailedSqlTransaction:
+            return ResultCode.FAILED_TRANSACTION

@@ -97,16 +97,16 @@ async def register_user(user: NewUser, response: Response):
 @app.post("/removeUser")
 async def delete_user(DelUser: DelUser, response: Response, request: Request):
 
-    token = request.headers["Authorization"]
-    info = None
+    info = token = None
     try:
+        token = request.headers["Authorization"]
         info = decode_token(token)
     except ExpiredSignatureError:
         response.status_code = status.HTTP_401_UNAUTHORIZED
         return {"message": "Token is expired."}
-    except JWTError:
+    except (JWTError, KeyError):
         response.status_code = status.HTTP_400_BAD_REQUEST
-        return {"message": "Invalid token."}
+        return {"message": "Invalid or missing token."}
     role = info["role"]
 
     if role != 2:
@@ -124,16 +124,16 @@ async def delete_user(DelUser: DelUser, response: Response, request: Request):
 @app.post("/editUser")
 async def edit_user(EditUser: EditUser, response: Response):
 
-    token = request.headers["Authorization"]
-    info = None
+    info = token = None
     try:
+        token = request.headers["Authorization"]
         info = decode_token(token)
     except ExpiredSignatureError:
         response.status_code = status.HTTP_401_UNAUTHORIZED
         return {"message": "Token is expired."}
-    except JWTError:
+    except (JWTError, KeyError):
         response.status_code = status.HTTP_400_BAD_REQUEST
-        return {"message": "Invalid token."}
+        return {"message": "Invalid or missing token."}
     role = info["role"]
 
     if role != 2:

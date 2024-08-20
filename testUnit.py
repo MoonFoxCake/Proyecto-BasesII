@@ -18,7 +18,7 @@ errorInsert = requests.post(
     "http://localhost:8000/registerUser",
     json={"name": "1", "mail": "test@mail.com", "password": "password", "role": 1},
 )
-testRemove = requests.post(
+errorRemove = requests.post(
     "http://localhost:8000/removeUser",
     json={"mail": "test@mail.com"}
 )
@@ -38,6 +38,6 @@ def test_answers():
         and errorInsert.json()["message"] == "This element already exists on the database."
     )
     assert (
-        testRemove.status_code == 200
-        and testRemove.json()["message"] == "User deleted successfully"
+        errorRemove.status_code == 400
+        and errorRemove.json()["message"] == "Invalid or missing token."
     )

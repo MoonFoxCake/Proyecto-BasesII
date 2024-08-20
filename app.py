@@ -8,12 +8,13 @@ from fastapi.security import OAuth2PasswordBearer, OAuth2PasswordRequestForm  # 
 from jose import JWTError, jwt  # Añadido para manejar la creación y verificación de tokens JWT
 from datetime import datetime, timedelta, timezone  # Añadido para manejar la expiración de los tokens
 from passlib.context import CryptContext  # Añadido para manejar el hashing de contraseñas
+import os
 
 app = FastAPI()
 db = Database()
 
 # Configuraciones para JWT
-SECRET_KEY = "your_secret_key"  # Clave secreta para firmar el JWT, debería estar en una variable de entorno
+SECRET_KEY = os.environ.get("SECRET_KEY")  # Clave secreta para firmar el JWT, debería estar en una variable de entorno
 ALGORITHM = "HS256"  # Algoritmo utilizado para firmar el JWT
 ACCESS_TOKEN_EXPIRE_MINUTES = 30  # Tiempo de expiración del token en minutos
 
